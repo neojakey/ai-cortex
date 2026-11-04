@@ -73,7 +73,11 @@ try {
   const prefixedTitle = page.locator('.tree-folder', { has: page.locator('.tree-folder-btn', { hasText: pGamma }) }).locator('.tree-note-title', { hasText: 'prefixed note' });
   check((await prefixedTitle.innerText()).trim() === 'prefixed note', 'Folder prefix is hidden from a note title inside its folder');
   check(await prefixedTitle.getAttribute('title') === `${pGamma}: prefixed note`, 'The full title is still available as the tooltip');
-  check(await page.locator('.note-item', { hasText: `${pGamma}: prefixed note` }).count() === 1, 'The Recent list still shows the full title');
+  await page.click('.nav-item:has-text("Recent Notes")');
+  await page.waitForSelector('.recent-notes-grid');
+  check(await page.locator('.note-item', { hasText: `${pGamma}: prefixed note` }).count() === 1, 'The Recent Notes page still shows the full title');
+  await page.goto(`${APP}/#/note/${noteA.id}`);
+  await page.waitForSelector('.note-title-input');
 
   // --- CHECK 4: Expansion is remembered after a reload ---
   // Currently both Zeta and Gamma are expanded.

@@ -9,7 +9,7 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.Node = dom.window.Node;
-const { renderNoteMarkdown } = await import('../../client/src/lib/renderMarkdown.js');
+const { renderNoteMarkdown, toggleTaskAtIndex } = await import('../../client/src/lib/renderMarkdown.js');
 
 function render(md, options) {
   const el = document.createElement('div');
@@ -101,7 +101,8 @@ test('reader: markdown still renders (bold, lists, tables, links, images, tasks,
   assert.equal(el.querySelector('strong').textContent, 'bold');
   assert.equal(el.querySelector('em').textContent, 'em');
   assert.equal(el.querySelectorAll('li').length, 2);
-  assert.ok(el.querySelector('li.task-list-item input[type=checkbox][disabled]'));
+  const cb = el.querySelector('li.task-list-item input[type=checkbox]');
+  assert.ok(cb && !cb.disabled && cb.getAttribute('data-task-index') === '0');
   assert.equal(el.querySelectorAll('table td').length, 2);
   assert.equal(el.querySelector('a[href="https://example.com"]').textContent, 'site');
   assert.equal(el.querySelector('a[href^="wikilink:"]').textContent, 'alias');
@@ -138,4 +139,19 @@ test('reader: code blocks include a copy-to-clipboard button without polluting t
   assert.equal(btn.getAttribute('aria-label'), 'Copy to clipboard');
   assert.equal(pre.querySelector('code').textContent, 'const x = 42;\n');
   assert.equal(pre.textContent, 'const x = 42;\n');
+});
+
+test('toggleTaskAtIndex: toggles the Nth task checkbox in markdown while ignoring fenced code blocks', () => {
+  const md = [
+    '```',
+    '- [ ] inside fence',
+    '```',
+    '- [ ] first task',
+    '- [x] second task'
+  ].join('\n');
+  const afterFirst = toggleTaskAtIndex(md, 0, true);
+  assert.match(afterFirst, /- \[ \] inside fence/);
+  assert.match(afterFirst, /- \[x\] first task/);
+  const afterSecond = toggleTaskAtIndex(afterFirst, 1, false);
+  assert.match(afterSecond, /- \[ \] second task/);
 });

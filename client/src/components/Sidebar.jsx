@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   FileText,
   Calendar,
-  CheckSquare,
   Table,
   Plus,
   Search,
@@ -13,10 +12,11 @@ import {
   ChevronDown,
   ChevronRight,
   Camera,
-  BookOpen
+  BookOpen,
+  Clock
 } from 'lucide-react';
 import { localDateString } from '../lib/dates.js';
-import { displayTitle, treeTitle } from '../lib/noteTitle.js';
+import { treeTitle } from '../lib/noteTitle.js';
 import { splitTagList } from '../lib/tagLists.js';
 
 // Collapsed-by-default filter accordion, shared by the Projects and Hashtags
@@ -210,6 +210,14 @@ export default function Sidebar({
 
       {/* Navigation Views */}
       <div className="nav-views">
+        <button
+          className={`nav-item ${activeView === 'recent' ? 'active' : ''}`}
+          onClick={() => onChangeView('recent')}
+        >
+          <Clock size={15} />
+          <span>Recent Notes</span>
+        </button>
+
         <button 
           className={`nav-item ${activeView === 'document' && !onTodaysJournal ? 'active' : ''}`}
           onClick={() => onChangeView('document')}
@@ -253,14 +261,6 @@ export default function Sidebar({
         >
           <Table size={15} />
           <span>Database Table</span>
-        </button>
-
-        <button 
-          className={`nav-item ${activeView === 'tasks' ? 'active' : ''}`}
-          onClick={() => onChangeView('tasks')}
-        >
-          <CheckSquare size={15} />
-          <span>Global Tasks</span>
         </button>
       </div>
 
@@ -312,52 +312,6 @@ export default function Sidebar({
               </div>
             );
           })}
-        </div>
-
-        {/* Recent Notes List */}
-        <div className="recent-notes-section" style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid var(--border-dim)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px 8px' }}>
-            <span className="section-label" style={{ padding: 0 }}>
-              {selectedTag ? `#${selectedTag}` : 'Recent'} ({notes.length})
-            </span>
-            {selectedTag && (
-              <button
-                style={{ background: 'none', border: 'none', color: '#818cf8', fontSize: 11, cursor: 'pointer' }}
-                onClick={() => onSelectTag(null)}
-              >
-                Clear
-              </button>
-            )}
-          </div>
-
-          {notes.map((note) => (
-            <div
-              key={note.id}
-              className={`note-item ${activeNoteId === note.id && activeView === 'document' ? 'active' : ''}`}
-              onClick={() => {
-                onChangeView('document');
-                onSelectNote(note.id);
-              }}
-            >
-              <div className="note-item-title">{displayTitle(note.title, note.journalTitle) || 'Untitled'}</div>
-              <div className="note-item-meta">
-                <span>{new Date(note.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                {note.backlinkCount > 0 && (
-                  <span title={`${note.backlinkCount} backlinks`} style={{ color: '#818cf8' }}>
-                    ⇄ {note.backlinkCount}
-                  </span>
-                )}
-                {note.tags && note.tags.slice(0, 2).map((t) => (
-                  <span key={t} className="badge-tag">#{t}</span>
-                ))}
-                {note.tags && note.tags.length > 2 && (
-                  <span className="badge-tag badge-tag-more" title={note.tags.slice(2).map((t) => `#${t}`).join(' ')}>
-                    +{note.tags.length - 2}
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
         </div>
       </div>
 

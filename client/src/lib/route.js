@@ -1,7 +1,7 @@
 // Maps the app's navigation state to a URL hash so the browser's Back/Forward buttons work.
 //   #/note/<id>  -> document view on that note
-//   #/journal[/YYYY-MM] | #/table | #/tasks | #/trash -> those views (the journal remembers its month)
-const VIEWS = ['journal', 'table', 'tasks', 'trash'];
+//   #/recent | #/journal[/YYYY-MM] | #/table | #/trash -> those views (the journal remembers its month)
+const VIEWS = ['recent', 'journal', 'table', 'trash'];
 
 export function parseHash(hash) {
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);

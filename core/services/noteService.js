@@ -722,8 +722,13 @@ export class NoteService {
 
     const [rows] = await pool.query(
       `SELECT n.id, n.title, n.slug, n.status, n.due_date, n.created_at, n.updated_at, n.revision,
-              LEFT(n.content_text, 160) as preview,
+              LEFT(n.content_text, 220) as preview,
+              LEFT(n.content, 1600) as content_preview,
               (SELECT COUNT(*) FROM note_links nl WHERE nl.target_note_id = n.id) as backlink_count,
+              (SELECT p.name FROM projects p WHERE p.id = n.project_id) as project_name,
+              (SELECT a.id FROM attachments a
+                WHERE a.note_id = n.id AND (a.mime_type LIKE 'image/%' OR a.mime_type = 'application/pdf')
+                ORDER BY (a.mime_type LIKE 'image/%') DESC, a.created_at ASC, a.id ASC LIMIT 1) as thumb_attachment_id,
               ${journalTitleSql('n')}
        FROM notes n
        ${whereSql}
@@ -759,7 +764,10 @@ export class NoteService {
       dueDate: r.due_date,
       revision: r.revision,
       preview: r.preview || '',
+      contentPreview: r.content_preview || '',
       backlinkCount: Number(r.backlink_count || 0),
+      projectName: r.project_name || null,
+      thumbAttachmentId: r.thumb_attachment_id || null,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
       tags: noteTagsMap[r.id] || [],

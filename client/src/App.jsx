@@ -3,8 +3,8 @@ import { parseHash, formatHash } from './lib/route.js';
 import { localDateString } from './lib/dates.js';
 import Sidebar from './components/Sidebar.jsx';
 import NoteEditor from './components/NoteEditor.jsx';
+import RecentNotesView from './components/RecentNotesView.jsx';
 import TableView from './components/TableView.jsx';
-import TasksView from './components/TasksView.jsx';
 import JournalView from './components/JournalView.jsx';
 import SearchPalette from './components/SearchPalette.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
@@ -310,6 +310,12 @@ export default function App() {
                   status: data.note.status,
                   dueDate: data.note.dueDate,
                   tags: data.note.tags,
+                  contentPreview: (data.note.content || '').slice(0, 1600),
+                  projectName: data.note.project?.name ?? null,
+                  thumbAttachmentId:
+                    data.note.attachments?.find(
+                      (a) => (a.mimeType || '').startsWith('image/') || a.mimeType === 'application/pdf'
+                    )?.id ?? n.thumbAttachmentId ?? null,
                   journalTitle: data.note.properties?.journal_title ?? null
                 }
               : n
@@ -444,7 +450,12 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
         tags={tags}
         selectedTag={selectedTag}
-        onSelectTag={setSelectedTag}
+        onSelectTag={(tag) => {
+          setSelectedTag(tag);
+          if (tag && activeView !== 'recent' && activeView !== 'table') {
+            setActiveView('recent');
+          }
+        }}
         projects={projects}
         selectedProject={selectedProject}
         onSelectProject={setSelectedProject}
@@ -469,6 +480,21 @@ export default function App() {
 
       {/* Main View Router */}
       <main className="main-view">
+        {activeView === 'recent' && (
+          <RecentNotesView
+            notes={notes}
+            projects={projects}
+            activeNoteId={activeNoteId}
+            onSelectNote={(id) => {
+              setActiveNoteId(id);
+              setActiveView('document');
+            }}
+            onCreateNote={handleCreateNote}
+            selectedTag={selectedTag}
+            onSelectTag={setSelectedTag}
+          />
+        )}
+
         {activeView === 'document' && (
           <NoteEditor
             projects={projects}
@@ -506,15 +532,6 @@ export default function App() {
             }}
             onCreateNote={handleCreateNote}
             onUpdateNote={handleUpdateNote}
-          />
-        )}
-
-        {activeView === 'tasks' && (
-          <TasksView
-            onSelectNote={(id) => {
-              setActiveNoteId(id);
-              setActiveView('document');
-            }}
           />
         )}
 

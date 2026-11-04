@@ -28,7 +28,7 @@ import {
   ImagePlus,
   Folder
 } from 'lucide-react';
-import { renderNoteMarkdown, WIKILINK_PREFIX } from '../lib/renderMarkdown.js';
+import { renderNoteMarkdown, toggleTaskAtIndex, WIKILINK_PREFIX } from '../lib/renderMarkdown.js';
 import { getDefaultThumbSize } from '../lib/prefs.js';
 import { createSaveCoordinator } from '../lib/saveCoordinator.js';
 import { draftStorage, shouldResumeDraft, shouldPersistEdits, purgeLegacyDrafts } from '../lib/draftStorage.js';
@@ -648,9 +648,20 @@ ${backlinksText}
   };
 
   // Intercept clicks on rendered [[wikilinks]] to navigate within the app,
+  // handle task checkbox toggles in Read mode,
   // and handle copy-to-clipboard buttons inside rendered code blocks;
   // real links (attachments, external URLs) fall through to default <a> behavior.
   const handleRenderedClick = (e) => {
+    const checkbox = e.target.closest('input[type="checkbox"][data-task-index]');
+    if (checkbox) {
+      const idx = Number(checkbox.getAttribute('data-task-index'));
+      const nextContent = toggleTaskAtIndex(content, idx, checkbox.checked);
+      if (nextContent !== content) {
+        setContent(nextContent);
+      }
+      return;
+    }
+
     const copyBtn = e.target.closest('.code-copy-btn');
     if (copyBtn) {
       e.preventDefault();
@@ -723,6 +734,67 @@ ${backlinksText}
       textarea.focus();
       textarea.setSelectionRange(start + prefix.length, start + prefix.length + (selected || 'text').length);
     }, 10);
+  };
+
+  // Toggle or insert a markdown task checkbox on the current line in Edit mode
+  const toggleOrInsertTask = () => {
+    if (!textareaRef.current) return;
+    const textarea = textareaRef.current;
+    const pos = textarea.selectionStart;
+    const lineStart = content.lastIndexOf('\n', pos - 1) + 1;
+    const lineEndIdx = content.indexOf('\n', pos);
+    const lineEnd = lineEndIdx === -1 ? content.length : lineEndIdx;
+    const line = content.slice(lineStart, lineEnd);
+
+    const taskMatch = line.match(/^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\]\s*)(.*)$/);
+    let nextLine;
+    let cursorDelta = 0;
+    if (taskMatch) {
+      const nextMark = taskMatch[2].toLowerCase() === 'x' ? ' ' : 'x';
+      nextLine = `${taskMatch[1]}${nextMark}${taskMatch[3]}${taskMatch[4]}`;
+    } else {
+      const bulletMatch = line.match(/^(\s*(?:[-*+]|\d+[.)])\s+)(.*)$/);
+      if (bulletMatch) {
+        nextLine = `${bulletMatch[1]}[ ] ${bulletMatch[2]}`;
+        cursorDelta = 4;
+      } else {
+        nextLine = `- [ ] ${line}`;
+        cursorDelta = 6;
+      }
+    }
+
+    const newContent = content.slice(0, lineStart) + nextLine + content.slice(lineEnd);
+    setContent(newContent);
+    setTimeout(() => {
+      textarea.focus();
+      const nextPos = Math.min(lineStart + nextLine.length, pos + cursorDelta);
+      textarea.setSelectionRange(nextPos, nextPos);
+    }, 10);
+  };
+
+  // In Edit mode, clicking directly on a `[ ]` or `[x]` checkbox token toggles it in place
+  const handleTextareaClick = (e) => {
+    const textarea = e.currentTarget;
+    if (textarea.selectionStart !== textarea.selectionEnd) return;
+    const pos = textarea.selectionStart;
+    const lineStart = content.lastIndexOf('\n', pos - 1) + 1;
+    const lineEndIdx = content.indexOf('\n', pos);
+    const lineEnd = lineEndIdx === -1 ? content.length : lineEndIdx;
+    const line = content.slice(lineStart, lineEnd);
+
+    const match = line.match(/^((?:>\s*)*\s*(?:[-*+]|\d+[.)])\s+)(\[([ xX])\])/);
+    if (!match) return;
+    const bracketStart = lineStart + match[1].length;
+    const bracketEnd = bracketStart + match[2].length;
+    if (pos >= bracketStart && pos <= bracketEnd) {
+      const nextMark = match[3].toLowerCase() === 'x' ? ' ' : 'x';
+      const newLine = `${match[1]}[${nextMark}]${line.slice(match[0].length)}`;
+      const newContent = content.slice(0, lineStart) + newLine + content.slice(lineEnd);
+      setContent(newContent);
+      setTimeout(() => {
+        textarea.setSelectionRange(pos, pos);
+      }, 0);
+    }
   };
 
   const noteBody = (
@@ -862,7 +934,7 @@ ${backlinksText}
               <button type="button" className="footer-btn" style={{ padding: '3px 8px', fontSize: 11, fontWeight: 600 }} onClick={() => insertMarkdown('## ')} title="Heading 2">
                 H2
               </button>
-              <button type="button" className="footer-btn" style={{ padding: '3px 8px', fontSize: 11, fontFamily: 'var(--font-mono)' }} onClick={() => insertMarkdown('- [ ] ')} title="Checkbox Task">
+              <button type="button" className="footer-btn" style={{ padding: '3px 8px', fontSize: 11, fontFamily: 'var(--font-mono)' }} onClick={toggleOrInsertTask} title="Insert or Toggle Checkbox Task">
                 [ ] Task
               </button>
               <button type="button" className="footer-btn" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => insertMarkdown('> ')} title="Callout Quote">
@@ -884,6 +956,7 @@ ${backlinksText}
                 placeholder="Write your thoughts in Markdown... Type [[ to link notes, or #tags to categorize..."
                 value={content}
                 onChange={handleContentChange}
+                onClick={handleTextareaClick}
               />
 
               {/* Floating Wikilink Popup */}

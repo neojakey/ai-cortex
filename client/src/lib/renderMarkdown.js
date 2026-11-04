@@ -76,12 +76,20 @@ export function renderNoteMarkdown(content, { projectNames } = {}) {
   });
 
   // marked doesn't mark up task-list <li>s with a class, so it's done here —
-  // used by CSS to drop the bullet in favor of the checkbox.
+  // used by CSS to drop the bullet in favor of the checkbox, and enabled so
+  // users can tick/untick tasks directly in Read mode.
+  let taskIndex = 0;
   container.querySelectorAll('li').forEach((li) => {
-    const checkbox = li.querySelector(':scope > input[type="checkbox"]');
+    const checkbox =
+      li.querySelector(':scope > input[type="checkbox"]') ||
+      li.querySelector(':scope > p > input[type="checkbox"]');
     if (!checkbox) return;
     li.classList.add('task-list-item');
-    checkbox.disabled = true;
+    checkbox.removeAttribute('disabled');
+    checkbox.disabled = false;
+    checkbox.setAttribute('data-task-index', String(taskIndex));
+    if (checkbox.checked) li.classList.add('is-checked');
+    taskIndex += 1;
   });
 
   const keys = projectKeys(projectNames);
@@ -137,6 +145,49 @@ function tagProjectLabel(li, keys) {
     tag,
     document.createTextNode(parts.after)
   );
+}
+
+// Toggle the Nth GFM task checkbox ([ ] <-> [x]) in raw markdown, skipping fenced code blocks.
+export function toggleTaskAtIndex(markdown, targetIndex, checked) {
+  if (typeof markdown !== 'string' || !Number.isInteger(targetIndex) || targetIndex < 0) {
+    return markdown;
+  }
+  const lines = markdown.split('\n');
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLen = 0;
+  let currentIndex = 0;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      const char = fenceMatch[1][0];
+      const len = fenceMatch[1].length;
+      if (!inFence) {
+        inFence = true;
+        fenceChar = char;
+        fenceLen = len;
+      } else if (char === fenceChar && len >= fenceLen) {
+        inFence = false;
+      }
+      continue;
+    }
+    if (inFence) continue;
+
+    const taskMatch = line.match(/^((?:>\s*)*\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\]\s+.*)$/);
+    if (taskMatch) {
+      if (currentIndex === targetIndex) {
+        const nextMark = checked === undefined
+          ? (taskMatch[2].toLowerCase() === 'x' ? ' ' : 'x')
+          : (checked ? 'x' : ' ');
+        lines[i] = `${taskMatch[1]}${nextMark}${taskMatch[3]}`;
+        return lines.join('\n');
+      }
+      currentIndex += 1;
+    }
+  }
+  return markdown;
 }
 
 export const WIKILINK_PREFIX = 'wikilink:';
