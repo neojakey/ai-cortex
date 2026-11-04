@@ -4,7 +4,8 @@
 import { check, finish, createNote, deleteNotes, openBrowser, openNote, shot } from './helpers.js';
 
 const LONG = '- [ ] 0.2 🌐 **Registrar access.** Log in to wherever `bolsahotelera.com` is registered. Step 1.3 changes its nameservers. **[GAP]** If Pepe bought the domain on his account, get access now. *Done when:* you can see the settings.';
-const note = await createNote({ title: `Layout check ${Date.now()}`, content: `## A section\n\n${LONG}\n- Plain bullet with \`code\` for comparison.\n\n### A subsection` });
+const LONG_CODE = '```\nWe need to improve this page to make it professional, intuitive, useful, comprehensible, and awesome. Use imagery, icons, or animations to make it so.\n```';
+const note = await createNote({ title: `Layout check ${Date.now()}`, content: `## A section\n\n${LONG}\n- Plain bullet with \`code\` for comparison.\n\n### A subsection\n\n${LONG_CODE}` });
 
 for (const theme of ['dark', 'light']) {
   const { browser, page, errors } = await openBrowser({ settings: { ai_cortex_view_mode: 'read', ai_cortex_theme_mode: theme } });
@@ -39,6 +40,26 @@ for (const theme of ['dark', 'light']) {
   });
   check(h2.heading === h2.accent, `${theme}: ## headings use the accent colour (${h2.heading})`);
   check(h2.h3 !== h2.accent, `${theme}: ### headings keep the text colour (${h2.h3})`);
+
+  const codeBlock = await page.$eval('.note-rendered pre', (pre) => {
+    const cs = getComputedStyle(pre);
+    const btn = pre.querySelector('.code-copy-btn');
+    const preRect = pre.getBoundingClientRect();
+    const btnRect = btn ? btn.getBoundingClientRect() : null;
+    return {
+      overflowX: cs.overflowX,
+      whiteSpace: cs.whiteSpace,
+      overflows: pre.scrollWidth > pre.clientWidth,
+      hasBtn: !!btn,
+      btnOnRight: btnRect ? (preRect.right - btnRect.right <= 20 && btnRect.left > preRect.left + preRect.width / 2) : false
+    };
+  });
+  check(!codeBlock.overflows && codeBlock.overflowX === 'hidden', `${theme}: code block wraps without horizontal scrollbar (${JSON.stringify(codeBlock)})`);
+  check(codeBlock.hasBtn && codeBlock.btnOnRight, `${theme}: code block has copy button on the right side`);
+  await page.click('.note-rendered pre .code-copy-btn');
+  const copiedClass = await page.$eval('.note-rendered pre .code-copy-btn', (btn) => btn.classList.contains('is-copied'));
+  check(copiedClass, `${theme}: clicking copy button shows copied state`);
+
   await shot(page, `note-layout-${theme}`);
   check(errors.length === 0, `${theme}: no page errors ${errors.join(' ')}`);
   await browser.close();

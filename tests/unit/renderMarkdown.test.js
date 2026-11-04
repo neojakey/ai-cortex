@@ -129,3 +129,13 @@ test('reader: a heading that only mentions a project, or has formatting, is left
 test('reader: without project names (regular notes) headings get no tag', () => {
   assert.equal(render('### BolsaHotelera').querySelectorAll('.project-label').length, 0);
 });
+
+test('reader: code blocks include a copy-to-clipboard button without polluting textContent', () => {
+  const el = render('```\nconst x = 42;\n```');
+  const pre = el.querySelector('pre');
+  const btn = pre.querySelector('button.code-copy-btn');
+  assert.ok(btn, 'copy button is rendered inside pre');
+  assert.equal(btn.getAttribute('aria-label'), 'Copy to clipboard');
+  assert.equal(pre.querySelector('code').textContent, 'const x = 42;\n');
+  assert.equal(pre.textContent, 'const x = 42;\n');
+});

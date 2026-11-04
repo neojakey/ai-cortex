@@ -1155,17 +1155,62 @@ button, input, textarea, select {
   .note-rendered .project-label { --project-hue: oklch(from var(--accent-primary) l c calc(h + 180)); }
 }
 .note-rendered pre {
+  position: relative;
   background: var(--bg-surface);
   border: 1px solid var(--border-dim);
   border-radius: var(--radius-md);
-  padding: 14px 16px;
-  overflow-x: auto;
+  padding: 14px 48px 14px 16px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  overflow-x: hidden;
+  scrollbar-width: none;
   margin: 0 0 16px;
+}
+.note-rendered pre::-webkit-scrollbar {
+  display: none;
 }
 .note-rendered pre code {
   border: none;
   background: none;
   padding: 0;
+  white-space: inherit;
+}
+.note-rendered .code-copy-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.note-rendered .code-copy-btn:hover {
+  color: var(--accent-primary);
+  border-color: var(--border-subtle);
+  background: var(--bg-surface-hover);
+}
+.note-rendered .code-copy-btn.is-copied,
+.note-rendered .code-copy-btn.is-copied:hover {
+  color: var(--accent-emerald);
+  border-color: var(--accent-emerald);
+  background: color-mix(in srgb, var(--accent-emerald) 12%, var(--bg-surface));
+}
+.note-rendered .code-copy-btn .icon-check {
+  display: none;
+}
+.note-rendered .code-copy-btn.is-copied .icon-copy {
+  display: none;
+}
+.note-rendered .code-copy-btn.is-copied .icon-check {
+  display: block;
 }
 .note-rendered a {
   color: var(--accent-primary);

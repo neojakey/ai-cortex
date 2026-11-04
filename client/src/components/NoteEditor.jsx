@@ -647,9 +647,49 @@ ${backlinksText}
     viewModeStorage.set('ai_cortex_full_width', String(next));
   };
 
-  // Intercept clicks on rendered [[wikilinks]] to navigate within the app;
+  // Intercept clicks on rendered [[wikilinks]] to navigate within the app,
+  // and handle copy-to-clipboard buttons inside rendered code blocks;
   // real links (attachments, external URLs) fall through to default <a> behavior.
   const handleRenderedClick = (e) => {
+    const copyBtn = e.target.closest('.code-copy-btn');
+    if (copyBtn) {
+      e.preventDefault();
+      const pre = copyBtn.closest('pre');
+      const codeEl = pre?.querySelector('code') || pre;
+      const rawText = (codeEl?.textContent || '').replace(/\n$/, '');
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = rawText;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (err) {
+          console.error('Could not copy code block to clipboard:', err);
+        }
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(rawText).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+      copyBtn.classList.add('is-copied');
+      copyBtn.setAttribute('title', 'Copied!');
+      copyBtn.setAttribute('aria-label', 'Copied!');
+      clearTimeout(copyBtn._copyTimer);
+      copyBtn._copyTimer = setTimeout(() => {
+        copyBtn.classList.remove('is-copied');
+        copyBtn.setAttribute('title', 'Copy to clipboard');
+        copyBtn.setAttribute('aria-label', 'Copy to clipboard');
+      }, 2000);
+      return;
+    }
+
     const anchor = e.target.closest('a[href]');
     if (!anchor) return;
     const href = anchor.getAttribute('href') || '';
