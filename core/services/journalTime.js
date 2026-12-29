@@ -48,7 +48,7 @@ const LIST_ITEM = /^([ \t]*)((?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)(?=\S)/
 const FENCE = /^\s*(```|~~~)/;
 
 /**
- * Put `stamp` at the start of every main bullet in `content`. Nested bullets, continuation
+ * Put `stamp` at the start of every main bullet in `content` ("- 14:32 - text"). Nested bullets, continuation
  * lines and code blocks are left alone. With no bullets, the first line of text gets it.
  */
 export function stampEntries(content, stamp) {
@@ -64,13 +64,13 @@ export function stampEntries(content, stamp) {
     const item = inFence ? null : LIST_ITEM.exec(line);
     if (!item || item[1].length > baseIndent) return line;
     stamped = true;
-    return `${item[0]}${stamp} ${line.slice(item[0].length)}`;
+    return `${item[0]}${stamp} - ${line.slice(item[0].length)}`;
   });
   if (stamped) return out.join('\n');
 
   // A heading, code block, table or quote only works at the start of its line, so the time
   // goes on a line of its own above it.
   if (/^\s*(#{1,6}[ \t]|```|~~~|\||>)/.test(lines[first])) out.splice(first, 0, stamp, '');
-  else out[first] = `${stamp} ${lines[first].trimStart()}`;
+  else out[first] = `${stamp} - ${lines[first].trimStart()}`;
   return out.join('\n');
 }

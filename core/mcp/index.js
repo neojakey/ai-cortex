@@ -137,7 +137,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         name: 'ai_cortex_add_to_section',
         description: 'Add text under a heading in a note without sending the whole note: the server inserts it into the current text in one save, so there is nothing to read first, no expectedRevision, and nothing else in the note can change. ' +
           'Use this for logging (e.g. the daily journal: idOrTitle "daily-YYYY-MM-DD", section ["## Worked on with Claude", "### BolsaHotelera"], content "- what was done"). ' +
-          'In a daily note the server puts the current time in front of each main bullet ("- 14:32 what was done"), so do not write a time yourself. The journal is also a record of hours worked: when you begin a piece of work, log "- Started: <short name>", and use the same short name in the bullet you log when it is done. Log each one as it happens, not together at the end. ' +
+          'In a daily note the server puts the current time in front of each main bullet ("- 14:32 - what was done"), so do not write a time yourself. The journal is also a record of hours worked: when you begin a piece of work, log "- Started: <short name>", and use the same short name in the bullet you log when it is done. Log each one as it happens, not together at the end. ' +
           'The text goes at the end of that section\'s own text (before any subheading, above a closing tag-only line such as #daily). Missing headings are created. A daily-YYYY-MM-DD note that does not exist yet is created. Returns a short summary, not the note.',
         inputSchema: {
           type: 'object',

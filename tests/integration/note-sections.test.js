@@ -183,7 +183,7 @@ test('MCP: an entry in a daily note starts with the time, whether addressed by s
   const second = await callTool('ai_cortex_add_to_section', { idOrTitle: id, section, content: '- [ ] login: check it on a phone' });
   assert.equal(second.error, false, second.text);
   const note = await noteService.getNoteById(id);
-  assert.match(note.content, /\n- \d{4}-\d{2}-\d{2} \d{2}:\d{2} Started: login\n- \[ \] \d{4}-\d{2}-\d{2} \d{2}:\d{2} login: check it on a phone\n$/);
+  assert.match(note.content, /\n- \d{4}-\d{2}-\d{2} \d{2}:\d{2} - Started: login\n- \[ \] \d{4}-\d{2}-\d{2} \d{2}:\d{2} - login: check it on a phone\n$/);
 });
 
 test('MCP: an entry in any other note gets no time', async () => {

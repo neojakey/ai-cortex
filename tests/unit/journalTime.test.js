@@ -34,17 +34,17 @@ test('dailyDateOf: daily slugs only', () => {
 });
 
 const cases = [
-  ['one bullet', '- done', '- 14:32 done'],
-  ['every main bullet, not nested ones or continuation lines', '- one\n  - detail\n  more\n- two', '- 14:32 one\n  - detail\n  more\n- 14:32 two'],
-  ['other markers', '* a\n+ b\n1. c', '* 14:32 a\n+ 14:32 b\n1. 14:32 c'],
-  ['checkboxes keep their box', '- [ ] todo\n- [x] did', '- [ ] 14:32 todo\n- [x] 14:32 did'],
-  ['an indented block counts from its own indent', '  - one\n    - detail', '  - 14:32 one\n    - detail'],
-  ['text without bullets', '\nJust text\nmore', '\n14:32 Just text\nmore'],
-  ['bullets in a code block are left alone', '- ran\n```\n- not mine\n```', '- 14:32 ran\n```\n- not mine\n```'],
+  ['one bullet', '- done', '- 14:32 - done'],
+  ['every main bullet, not nested ones or continuation lines', '- one\n  - detail\n  more\n- two', '- 14:32 - one\n  - detail\n  more\n- 14:32 - two'],
+  ['other markers', '* a\n+ b\n1. c', '* 14:32 - a\n+ 14:32 - b\n1. 14:32 - c'],
+  ['checkboxes keep their box', '- [ ] todo\n- [x] did', '- [ ] 14:32 - todo\n- [x] 14:32 - did'],
+  ['an indented block counts from its own indent', '  - one\n    - detail', '  - 14:32 - one\n    - detail'],
+  ['text without bullets', '\nJust text\nmore', '\n14:32 - Just text\nmore'],
+  ['bullets in a code block are left alone', '- ran\n```\n- not mine\n```', '- 14:32 - ran\n```\n- not mine\n```'],
   ['a heading stays a heading', '#### Notes\ntext', '14:32\n\n#### Notes\ntext'],
-  ['bullets under a heading', '#### Notes\n- a', '#### Notes\n- 14:32 a'],
-  ["a time the agent wrote is kept after the server's", '- 10:00 call', '- 14:32 10:00 call'],
-  ['bold text is not a bullet', '**Done** today', '14:32 **Done** today'],
+  ['bullets under a heading', '#### Notes\n- a', '#### Notes\n- 14:32 - a'],
+  ["a time the agent wrote is kept after the server's", '- 10:00 call', '- 14:32 - 10:00 call'],
+  ['bold text is not a bullet', '**Done** today', '14:32 - **Done** today'],
   ['empty content is unchanged', '  \n', '  \n']
 ];
 for (const [name, input, expected] of cases) {
