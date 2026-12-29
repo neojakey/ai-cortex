@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
-import { Clock, BookOpen, Folder, Tag, X, Plus } from 'lucide-react';
-import { displayTitle } from '../lib/noteTitle.js';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Clock, Tag, X, Plus, RefreshCw, Check, Eye, EyeOff } from 'lucide-react';
+import { displayTitle, isDailyTitle } from '../lib/noteTitle.js';
+import { getHideJournal, setHideJournal } from '../lib/prefs.js';
 import { renderNoteMarkdown } from '../lib/renderMarkdown.js';
 
 function NoteThumbnail({ note, isDaily, projectNames }) {
@@ -64,10 +65,31 @@ export default function RecentNotesView({
   activeNoteId,
   onSelectNote,
   onCreateNote,
+  onRefresh,
   selectedTag,
   onSelectTag
 }) {
   const projectNames = useMemo(() => projects.map((p) => p.name), [projects]);
+
+  const [hideJournal, setHide] = useState(getHideJournal);
+  const toggleJournal = () => {
+    setHideJournal(!hideJournal);
+    setHide(!hideJournal);
+  };
+  const journalCount = notes.filter((n) => isDailyTitle(n.title)).length;
+  const shownNotes = hideJournal ? notes.filter((n) => !isDailyTitle(n.title)) : notes;
+
+  // Reload the list in place, keeping the scroll position and tag filter.
+  const [refreshState, setRefreshState] = useState('idle'); // 'idle' | 'loading' | 'updated' | 'error'
+  const refreshTimer = useRef(null);
+  useEffect(() => () => clearTimeout(refreshTimer.current), []);
+  const refresh = async () => {
+    clearTimeout(refreshTimer.current);
+    setRefreshState('loading');
+    const ok = await onRefresh();
+    setRefreshState(ok ? 'updated' : 'error');
+    refreshTimer.current = setTimeout(() => setRefreshState('idle'), 2500);
+  };
 
   return (
     <div className="recent-view-container">
@@ -77,7 +99,7 @@ export default function RecentNotesView({
           <h2 className="recent-view-title">
             {selectedTag ? `Recent Notes · #${selectedTag}` : 'Recent Notes'}
           </h2>
-          <span className="recent-view-count">({notes.length})</span>
+          <span className="recent-view-count">({shownNotes.length})</span>
           {selectedTag && (
             <button
               type="button"
@@ -92,15 +114,40 @@ export default function RecentNotesView({
           )}
         </div>
 
-        <button type="button" className="btn-primary" onClick={onCreateNote} style={{ padding: '8px 14px', fontSize: 13 }}>
-          <Plus size={15} />
-          <span>New Note</span>
-        </button>
+        <div className="recent-view-actions">
+          <button
+            type="button"
+            className="btn-refresh"
+            onClick={toggleJournal}
+            title={hideJournal ? 'Show journal entries in this list' : 'Leave journal entries out of this list'}
+          >
+            {hideJournal ? <Eye size={14} /> : <EyeOff size={14} />}
+            <span>{hideJournal ? `Show journal (${journalCount})` : 'Hide journal'}</span>
+          </button>
+          <button
+            type="button"
+            className={`btn-refresh recent-refresh-btn ${refreshState === 'updated' || refreshState === 'error' ? `is-${refreshState}` : ''}`}
+            onClick={refresh}
+            disabled={refreshState === 'loading'}
+            title="Reload this list (picks up notes added or changed by an AI)"
+          >
+            {refreshState === 'updated' ? <Check size={14} /> : <RefreshCw size={14} className={refreshState === 'loading' ? 'spin' : ''} />}
+            <span aria-live="polite">
+              {refreshState === 'updated' ? 'Updated' : refreshState === 'error' ? 'Refresh failed' : 'Refresh'}
+            </span>
+          </button>
+          <button type="button" className="btn-primary" onClick={onCreateNote} style={{ padding: '8px 14px', fontSize: 13 }}>
+            <Plus size={15} />
+            <span>New Note</span>
+          </button>
+        </div>
       </div>
 
-      {notes.length === 0 ? (
+      {shownNotes.length === 0 ? (
         <div className="recent-view-empty">
-          {selectedTag ? (
+          {notes.length > 0 ? (
+            <p>Only journal entries here, and they&rsquo;re hidden. Click &ldquo;Show journal&rdquo; to see them.</p>
+          ) : selectedTag ? (
             <>
               <p>No active notes tagged with <strong>#{selectedTag}</strong>.</p>
               <button type="button" className="search-trigger-btn" onClick={() => onSelectTag(null)}>
@@ -113,8 +160,8 @@ export default function RecentNotesView({
         </div>
       ) : (
         <div className="recent-notes-grid">
-          {notes.map((note) => {
-            const isDaily = /^Daily: \d{4}-\d{2}-\d{2}$/.test(note.title || '');
+          {shownNotes.map((note) => {
+            const isDaily = isDailyTitle(note.title);
             const shownTitle = displayTitle(note.title, note.journalTitle) || 'Untitled';
             const isActive = activeNoteId === note.id;
 

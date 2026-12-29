@@ -164,7 +164,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Fetch all active notes and tags
+  // Fetch all active notes and tags. Resolves to true if the lists were updated.
   const fetchData = useCallback(async () => {
     try {
       const notesParams = new URLSearchParams({ status: 'active' });
@@ -178,6 +178,9 @@ export default function App() {
         fetch('/api/health'),
         fetch('/api/notes/tree')
       ]);
+
+      // Keep the list that's on screen rather than replacing it with an error's empty one.
+      if (!notesRes.ok) throw new Error(`Loading notes failed (${notesRes.status})`);
 
       const notesData = await notesRes.json();
       const tagsData = await tagsRes.json();
@@ -199,8 +202,10 @@ export default function App() {
 
       // Default select first note if none selected
       setActiveNoteId((cur) => cur || (notesData.notes && notesData.notes[0]?.id) || null);
+      return true;
     } catch (err) {
       console.error('Error fetching AI-Cortex data:', err);
+      return false;
     }
   }, [selectedTag, selectedProject]);
 
@@ -490,6 +495,7 @@ export default function App() {
               setActiveView('document');
             }}
             onCreateNote={handleCreateNote}
+            onRefresh={fetchData}
             selectedTag={selectedTag}
             onSelectTag={setSelectedTag}
           />

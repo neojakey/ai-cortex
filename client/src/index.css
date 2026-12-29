@@ -1982,6 +1982,18 @@ button, input, textarea, select {
   gap: 10px;
 }
 
+.recent-view-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recent-view-actions button { white-space: nowrap; }
+.recent-refresh-btn {
+  min-width: 96px; /* "Refresh" and "Updated" take the same room */
+  justify-content: center;
+}
+
 .recent-view-title {
   font-family: var(--font-display);
   font-size: 24px;
