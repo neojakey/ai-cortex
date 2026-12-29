@@ -105,7 +105,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'ai_cortex_update_note',
-        description: 'Update or append content to an existing note in AI-Cortex. Overwriting content (append not set) requires `expectedRevision` (the `revision` from your last read of the note) and is refused otherwise; a stale revision is refused with REVISION_CONFLICT and you must re-read, merge your change, and retry. Appending never needs it, since concurrent appends all persist.',
+        description: 'Update or append content to an existing note in AI-Cortex. Overwriting content (append not set) requires `expectedRevision` (the `revision` from your last read of the note) and is refused otherwise; a stale revision is refused with REVISION_CONFLICT and you must re-read, merge your change, and retry. Appending never needs it, since concurrent appends all persist. To log in the daily journal use ai_cortex_add_to_section instead: only that tool records the time.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -137,6 +137,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         name: 'ai_cortex_add_to_section',
         description: 'Add text under a heading in a note without sending the whole note: the server inserts it into the current text in one save, so there is nothing to read first, no expectedRevision, and nothing else in the note can change. ' +
           'Use this for logging (e.g. the daily journal: idOrTitle "daily-YYYY-MM-DD", section ["## Worked on with Claude", "### BolsaHotelera"], content "- what was done"). ' +
+          'In a daily note the server puts the current time in front of each main bullet ("- 14:32 what was done"), so do not write a time yourself. The journal is also a record of hours worked: when you begin a piece of work, log "- Started: <short name>", and use the same short name in the bullet you log when it is done. Log each one as it happens, not together at the end. ' +
           'The text goes at the end of that section\'s own text (before any subheading, above a closing tag-only line such as #daily). Missing headings are created. A daily-YYYY-MM-DD note that does not exist yet is created. Returns a short summary, not the note.',
         inputSchema: {
           type: 'object',
@@ -369,7 +370,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       case 'ai_cortex_read_section': {
         try {
           const result = name === 'ai_cortex_add_to_section'
-            ? await noteService.addToSection(args.idOrTitle, args.section, args.content)
+            ? await noteService.addToSection(args.idOrTitle, args.section, args.content, { stampTime: true })
             : await noteService.readSection(args.idOrTitle, args.section);
           return { content: [{ type: 'text', text: JSON.stringify(result) }] };
         } catch (err) {

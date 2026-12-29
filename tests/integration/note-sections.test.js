@@ -173,6 +173,33 @@ test('MCP: add_to_section on today\'s missing daily slug creates the entry', asy
   assert.equal(JSON.parse(res.text).title, `Daily: ${day}`);
 });
 
+test('MCP: an entry in a daily note starts with the time, whether addressed by slug or id', async () => {
+  const day = someDay(); // never today, so the date is part of the stamp
+  const section = [CLAUDE, '### AI-Cortex'];
+  const first = await callTool('ai_cortex_add_to_section', { idOrTitle: `daily-${day}`, section, content: '- Started: login' });
+  assert.equal(first.error, false, first.text);
+  const { id } = JSON.parse(first.text);
+  created.push(id);
+  const second = await callTool('ai_cortex_add_to_section', { idOrTitle: id, section, content: '- [ ] login: check it on a phone' });
+  assert.equal(second.error, false, second.text);
+  const note = await noteService.getNoteById(id);
+  assert.match(note.content, /\n- \d{4}-\d{2}-\d{2} \d{2}:\d{2} Started: login\n- \[ \] \d{4}-\d{2}-\d{2} \d{2}:\d{2} login: check it on a phone\n$/);
+});
+
+test('MCP: an entry in any other note gets no time', async () => {
+  const note = await makeNote(`${CLAUDE}\n`);
+  await callTool('ai_cortex_add_to_section', { idOrTitle: note.id, section: [CLAUDE], content: '- plain' });
+  assert.equal((await noteService.getNoteById(note.id)).content, `${CLAUDE}\n- plain\n`);
+});
+
+test('MCP: empty content in a daily note is still refused', async () => {
+  const day = someDay();
+  const note = await noteService.getOrCreateDailyNote(day);
+  created.push(note.id);
+  const res = await callTool('ai_cortex_add_to_section', { idOrTitle: `daily-${day}`, section: [CLAUDE], content: '  ' });
+  assert.equal(JSON.parse(res.text).error, 'INVALID_ARGUMENT');
+});
+
 test('MCP: errors come back as clear tool errors', async () => {
   const note = await makeNote('x');
   const bad = await callTool('ai_cortex_add_to_section', { idOrTitle: note.id, section: ['Worked on with Claude'], content: '- x' });

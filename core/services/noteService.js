@@ -6,6 +6,7 @@ import { journalTitleSql } from './journalTitle.js';
 import { applyTagRules } from './tagRules.js';
 import { retryOnDeadlock } from '../db/retry.js';
 import { insertIntoSection, readSection, outlineOf } from './markdownSections.js';
+import { dailyDateOf, journalStamp, stampEntries } from './journalTime.js';
 
 function normalizeCustomTags(customTags) {
   return (Array.isArray(customTags) ? customTags : [])
@@ -779,15 +780,19 @@ export class NoteService {
    * Add text under a heading path (see markdownSections.js) in the note's current text, in
    * one locked save: no expectedRevision needed, and nothing else in the note can change.
    * A daily slug (daily-YYYY-MM-DD) that doesn't exist yet is created, like the app does.
+   * With `stampTime` (AI agents, over MCP), each entry added to a daily note starts with the
+   * time it was logged; see journalTime.js. Other notes are never stamped.
    * @returns {Promise<{id, title, revision, line, created}>} a small summary, not the note
    * @throws {Error} code NOT_FOUND | INVALID_ARGUMENT
    */
-  async addToSection(idOrSlug, section, content) {
+  async addToSection(idOrSlug, section, content, { stampTime = false } = {}) {
     const note = await this._findForSection(idOrSlug, { createDaily: true });
+    const noteDate = stampTime ? dailyDateOf(note.slug) : null;
+    const text = noteDate ? stampEntries(content, journalStamp(new Date(), noteDate)) : content;
     let placed;
     const updated = await this.updateNote(note.id, {
       editContent: (current) => {
-        placed = insertIntoSection(current, section, content);
+        placed = insertIntoSection(current, section, text);
         return placed.markdown;
       }
     });
